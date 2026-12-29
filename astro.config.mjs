@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-const site = process.env.SITE_URL || undefined;
+const { url } = JSON.parse(readFileSync(new URL('./site.config.json', import.meta.url), 'utf8'));
+const site = url || undefined;
 
 export default defineConfig({
   site,

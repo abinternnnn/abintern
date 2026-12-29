@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SITE } from '../config/site';
+// 迷惑メール対策のため、アドレスはHTMLに直接書かず、画面を開いたときに組み立てる
+const [user, domain] = SITE.contactEmail.split('@');
 ---
 <Base title="このサイトについて" description="はじめての副業申告は、副業をする会社員が確定申告の要否と税額の目安を自分で確かめるためのサイトです。作成方針と問い合わせ先を案内します。">
 <div class="band"><div class="wrap prose body">
@@ -16,8 +18,17 @@ import { SITE } from '../config/site';
 <h2>運営費</h2>
 <p>広告収入で運営しています。広告を載せるページには、はじめに「広告」と表示します。くわしくは<a href="/policy/">広告と免責事項</a>をご覧ください。</p>
 <h2>お問い合わせ</h2>
-{SITE.contactUrl
-  ? <p>内容の誤りや掲載についてのご連絡は、<a href={SITE.contactUrl}>お問い合わせフォーム</a>からお願いします。税務相談にはお答えできません。</p>
-  : <p>お問い合わせフォームは準備中です。</p>}
+{user
+  ? <p>内容の誤りや掲載についてのご連絡は、<a id="mail" data-user={user} data-domain={domain}>メール</a>でお願いします。税務相談にはお答えできません。</p>
+  : <p>お問い合わせ先は準備中です。</p>}
+<noscript><p>メールアドレスの表示には、JavaScriptを有効にしてください。</p></noscript>
 </div></div>
 </Base>
+<script>
+const a = document.getElementById('mail') as HTMLAnchorElement | null;
+if (a) {
+  const address = `${a.dataset.user}@${a.dataset.domain}`;
+  a.href = `mailto:${address}`;
+  a.textContent = address;
+}
+</script>

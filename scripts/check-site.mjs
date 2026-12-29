@@ -7,7 +7,7 @@ const files = readdirSync(root, { recursive: true }).map(String);
 const pages = files.filter((f) => f.endsWith('.html'));
 const errors = [];
 const seen = { title: new Map(), description: new Map() };
-const release = Boolean(process.env.SITE_URL);
+const release = Boolean(JSON.parse(readFileSync(new URL('../site.config.json', import.meta.url), 'utf8')).url);
 
 for (const f of pages) {
   const html = readFileSync(join(root, f), 'utf8');

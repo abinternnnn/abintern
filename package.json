@@ -8,13 +8,16 @@
     "build": "astro build",
     "preview": "astro preview",
     "test": "vitest run",
-    "check:site": "node scripts/check-site.mjs"
+    "check:site": "node scripts/check-site.mjs",
+    "release": "npm test && npm run build && npm run check:site",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
     "astro": "^7.5.4"
   },
   "devDependencies": {
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

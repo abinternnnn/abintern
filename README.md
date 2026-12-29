@@ -13,12 +13,15 @@ npm run build && npm run check:site   # ビルドと検査(リンク切れ、広
 
 ## 公開設定
 
-| 環境変数 | 内容 |
-|---|---|
-| `SITE_URL` | 公開URL。未設定の間は全ページが `noindex` になり、`robots.txt` も巡回を拒否する |
-| `CONTACT_URL` | お問い合わせフォームのURL |
+`site.config.json` で設定する。
 
-ビルドコマンドは `npm test && npm run build && npm run check:site`、出力先は `dist`、Node.js は `.node-version` の版を使う。
+| 項目 | 内容 |
+|---|---|
+| `url` | 公開URL。空の間は全ページが `noindex` になり、`robots.txt` も巡回を拒否する |
+| `contactEmail` | お問い合わせ用のメールアドレス |
+| `googleSiteVerification` | Google Search Console の確認コード |
+
+公開先は Cloudflare Workers(静的ファイル)。`npx wrangler deploy` が、テスト、ビルド、検査を実行してから公開する。リポジトリをCloudflareにつなぐと、`main` への反映ごとに自動で公開される。
 
 ## 更新するとき
 

@@ -17,6 +17,7 @@ const here = Astro.url.pathname;
 <title>{fullTitle}</title>
 <meta name="description" content={description}>
 {(noindex || !SITE.published) && <meta name="robots" content="noindex">}
+{SITE.googleSiteVerification && <meta name="google-site-verification" content={SITE.googleSiteVerification}>}
 {canonical && <link rel="canonical" href={canonical}>}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:site_name" content={SITE.name}>
