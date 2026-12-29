@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import Ads from './Ads.astro';
+import AdNote from './AdNote.astro';
+import { TOOLS, toolBySlug, type ToolSlug } from '../config/tools';
+import { SITE } from '../config/site';
+interface Props { slug: ToolSlug; sources: [string, string][]; ads?: string[] }
+const { slug, sources, ads = [] } = Astro.props;
+const tool = toolBySlug(slug);
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: tool.title, description: tool.lead, applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: 'ja', offers: { '@type': 'Offer', price: 0, priceCurrency: 'JPY' } };
+---
+<Base title={tool.title} description={tool.lead} jsonLd={jsonLd}>
+<div class="band mint"><div class="wrap prose">
+<p class="crumb"><a href="/">ホーム</a> › <a href="/tools/">計算ツール</a></p>
+<h1>{tool.title}</h1>
+<p style="margin-top:14px">{tool.lead}</p>
+<p class="meta">{SITE.year}対応。入力した数字は、お使いの端末の中だけで計算し、送信しません。</p>
+<AdNote ids={ads} />
+<noscript><p class="err" style="margin-top:14px">計算にはJavaScriptを有効にしてください。</p></noscript>
+<form class="form" style="margin-top:22px" id="calc" autocomplete="off" onsubmit="return false"><slot name="form" /></form>
+</div></div>
+<div class="band"><div class="wrap prose">
+<div class="body"><slot /></div>
+<Ads ids={ads} heading="申告の準備に使えるサービス" />
+<div class="next"><h2>ほかの計算ツール</h2>
+<ul>{TOOLS.filter((t) => t.slug !== slug).map((t) => <li><a href={`/tools/${t.slug}/`}>{t.title}</a></li>)}</ul></div>
+<section class="src"><h2>計算の根拠</h2><ul>{sources.map(([n, u]) => <li><a href={u}>{n}</a></li>)}</ul></section>
+<p class="disc">結果は概算です。申告書の作成には<a href="https://www.keisan.nta.go.jp/">国税庁の確定申告書等作成コーナー</a>を使い、判断に迷う場合は税務署または税理士にご相談ください。</p>
+</div></div>
+</Base>

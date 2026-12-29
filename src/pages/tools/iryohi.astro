@@ -1,0 +1,73 @@
+---
+import ToolPage from '../../components/ToolPage.astro';
+import Yen from '../../components/Yen.astro';
+import Picks from '../../components/Picks.astro';
+const sources: [string, string][] = [
+  ['国税庁 No.1120 医療費を支払ったとき(医療費控除)', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1120.htm'],
+  ['国税庁 No.1129 セルフメディケーション税制', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1129.htm'],
+  ['国税庁 確定申告を要しない場合の意義(Q&A)', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1900_qa.htm'],
+  ['国税庁 No.2260 所得税の税率', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm'],
+  ['国税庁 No.1199 基礎控除', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1199.htm'],
+];
+---
+<ToolPage slug="iryohi" sources={sources}>
+<Fragment slot="form">
+<Yen id="employment" label="給与所得控除後の金額" hint="本業の源泉徴収票で、「支払金額」の右隣の欄です。" value={3560000} />
+<Yen id="deductions" label="所得控除の額の合計額" hint="同じ源泉徴収票で、さらに右隣の欄です。" value={1760000} />
+<Yen id="side" label="副業など給与以外の所得" hint="収入から経費を引いた金額です。なければ0円にします。" value={120000} />
+<Yen id="paid" label="1年間に払った医療費の合計" hint="生計が同じ家族の分も含めます。対象の市販薬も足します。" value={280000} />
+<Yen id="reimbursed" label="保険金などで補われた金額" hint="入院給付金や高額療養費など。給付の対象になった医療費を超える分は入れません。" />
+<Yen id="otc" label="うち、セルフメディケーション税制の対象薬" hint="レシートに対象商品の印がある市販薬の合計です。" value={18000} />
+<Picks name="activity" legend="健康診断や予防接種などを、その年に受けましたか" hint="セルフメディケーション税制を使う条件です。" options={[['yes', '受けた'], ['no', '受けていない']]} checked="yes" />
+<section class="result" aria-live="polite">
+<div class="verdict"><span class="stamp" id="stamp"></span><strong id="headline"></strong></div>
+<p class="big" id="amount" style="margin-top:12px"></p>
+<dl class="figs"><div><dt>医療費控除の額</dt><dd id="medical"></dd></div><div><dt>セルフメディケーション税制の額</dt><dd id="self"></dd></div><div><dt>控除で下がる住民税の目安</dt><dd id="resident"></dd></div></dl>
+<ul class="notes" id="notes"></ul>
+</section>
+</Fragment>
+
+<h2>なぜ損をすることがあるのか</h2>
+<p>副業の所得が20万円以下なら、所得税の確定申告は原則不要です。ただし、医療費控除のために申告すると、20万円以下の副業の所得も一緒に申告する必要があります。</p>
+<p>控除で減る税金より、副業の所得にかかる税金が多ければ、申告しないほうが所得税は軽くなります。このツールはその差を計算します。</p>
+<h2>2つの制度はどちらか一方</h2>
+<p>医療費控除とセルフメディケーション税制は、どちらか片方しか選べません。いったん選んで申告すると、後から変更できません。</p>
+<p><a href="/articles/iryohi-20man/">医療費控除と副業の関係をくわしく読む</a></p>
+</ToolPage>
+<script>
+import { about, medicalDeduction, yen } from '../../lib/tax';
+import { $, bind, list, moneys, picked, text } from '../../scripts/form';
+
+bind(() => {
+  const m = moneys('employment', 'deductions', 'side', 'paid', 'reimbursed', 'otc');
+  if (!m) return;
+  const r = medicalDeduction({
+    employmentIncome: m.employment, deductions: m.deductions, side: m.side,
+    paid: m.paid, reimbursed: m.reimbursed, otc: m.otc, hasActivity: picked('activity') === 'yes',
+  });
+  const c = r.incomeTaxChange;
+  const gain = c < 0;
+  text('medical', yen(r.medical));
+  text('self', yen(r.selfMedication));
+  text('resident', `約${about(r.residentReduction)}`);
+  text('amount', c === 0 ? '0円' : `約${about(Math.abs(c))} ${gain ? '戻る' : '増える'}`);
+  if (r.method === 'none') {
+    text('stamp', '対象外');
+    text('headline', '控除できる金額がありません');
+    text('amount', '控除額 0円');
+  } else if (r.mustFile) {
+    text('stamp', '申告\n必要');
+    text('headline', '副業が20万円を超えるため申告が必要です。所得税は差し引きで次のとおりです');
+  } else {
+    text('stamp', gain ? '申告が\n得' : c === 0 ? '変わらず' : '申告は\n損');
+    text('headline', gain ? '申告すると、所得税が戻る見込みです' : c === 0 ? '所得税は変わらない見込みです' : '申告すると、所得税が増える見込みです');
+  }
+  $('stamp').classList.toggle('on', r.method !== 'none');
+  const n: string[] = [];
+  if (r.method !== 'none') n.push(r.method === 'medical' ? '医療費控除のほうが控除額が大きいため、こちらで計算しています。' : 'セルフメディケーション税制のほうが控除額が大きいため、こちらで計算しています。');
+  if (r.method !== 'none' && !r.mustFile && c >= 0) n.push('還付のための申告は義務ではありません。住民税の申告で医療費控除を使えるかは、お住まいの市区町村に確認してください。');
+  n.push('ふるさと納税でワンストップ特例を申請した人が確定申告をすると、特例は無効になります。寄附の分も申告書に書いてください。');
+  if (m.otc > m.paid) n.push('対象薬の金額が医療費の合計を超えています。医療費の合計には対象薬も含めてください。');
+  list('notes', n);
+});
+</script>

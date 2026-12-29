@@ -1,0 +1,9 @@
+---
+interface Props { id: string; label: string; hint?: string; value?: number; rowId?: string }
+const { id, label, hint, value = 0, rowId } = Astro.props;
+---
+<div class="row" id={rowId}>
+<label for={id}>{label}{hint && <span class="hint">{hint}</span>}</label>
+<div class="yen"><input id={id} type="text" inputmode="numeric" autocomplete="off" value={value.toLocaleString('ja-JP')} aria-describedby={`${id}-err`}><span>円</span></div>
+<p class="err" id={`${id}-err`} hidden>0以上の整数で入力してください。</p>
+</div>

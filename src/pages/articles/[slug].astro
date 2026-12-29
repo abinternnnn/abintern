@@ -1,0 +1,32 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Ads from '../../components/Ads.astro';
+import AdNote from '../../components/AdNote.astro';
+import { SITE } from '../../config/site';
+import { toolBySlug } from '../../config/tools';
+export async function getStaticPaths() {
+  return (await getCollection('articles')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const tool = d.tool && toolBySlug(d.tool);
+const [y, m, day] = d.updated.split('-').map(Number);
+const org = { '@type': 'Organization', name: SITE.name };
+const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline: d.title, description: d.description, dateModified: d.updated, inLanguage: 'ja', author: org, publisher: org };
+---
+<Base title={d.title} description={d.description} type="article" jsonLd={jsonLd}>
+<article class="band"><div class="wrap prose">
+<p class="crumb"><a href="/">ホーム</a> › <a href="/articles/">解説記事</a></p>
+<h1>{d.title}</h1>
+<p class="meta">{SITE.year}対応 / <time datetime={d.updated}>{y}年{m}月{day}日</time>更新</p>
+<AdNote ids={d.ads} />
+<div class="answer"><b>結論</b><p>{d.answer}</p></div>
+<div class="body"><Content /></div>
+{tool && <div class="next"><h2>{tool.short}</h2><p>{tool.lead}</p><a class="btn" href={`/tools/${tool.slug}/`}>計算ツールを使う</a></div>}
+<Ads ids={d.ads} heading="申告の準備に使えるサービス" />
+<section class="src"><h2>参考にした公的資料など</h2><ul>{d.sources.map((s) => <li><a href={s.url}>{s.name}</a></li>)}</ul></section>
+<p class="disc">一般的な制度の説明です。個別の税務判断は、税務署または税理士にご確認ください。</p>
+</div></article>
+</Base>

@@ -1,0 +1,80 @@
+---
+import ToolPage from '../../components/ToolPage.astro';
+import Yen from '../../components/Yen.astro';
+import Picks from '../../components/Picks.astro';
+const sources: [string, string][] = [
+  ['国税庁 No.1900 給与所得者で確定申告が必要な人', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1900.htm'],
+  ['国税庁 確定申告を要しない場合の意義(Q&A)', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1900_qa.htm'],
+  ['国税庁 令和8年分 確定申告の手引き「確定申告が必要な方」', 'https://www.nta.go.jp/taxes/shiraberu/shinkoku/tebiki/2026/01/1_06.htm'],
+  ['横浜市 給与以外に副収入がある場合の住民税の申告', 'https://www.city.yokohama.lg.jp/kurashi/koseki-zei-hoken/zeikin/faq/answer2.html'],
+];
+---
+<ToolPage slug="hantei" sources={sources} ads={['accounting-1', 'accounting-2', 'accounting-3']}>
+<Fragment slot="form">
+<Picks name="jobs" legend="給与を受け取っている勤務先の数" hint="副業がアルバイトなどの給与なら「2か所以上」です。" options={[['one', '1か所'], ['multi', '2か所以上'], ['none', '給与はない']]} checked="one" />
+<Picks name="adjusted" legend="本業の勤務先で年末調整を受けましたか" options={[['yes', '受けた'], ['no', '受けていない']]} checked="yes" />
+<Yen id="revenue" label="副業の収入(1年間)" hint="給与で受け取った分は含めません。" value={350000} />
+<Yen id="expense" label="副業の必要経費(1年間)" value={120000} />
+<Yen id="other" label="そのほかの所得" hint="暗号資産の利益など。源泉徴収ありの特定口座で申告しない株の利益は含めません。" />
+<Yen id="unadjusted" rowId="row-unadjusted" label="年末調整されなかった給与の収入" hint="副業先の源泉徴収票の「支払金額」です。" />
+<Picks name="refund" legend="医療費控除や寄附金控除などで、還付の申告をする予定ですか" options={[['no', 'しない'], ['yes', 'する']]} checked="no" />
+<Picks name="over" legend="給与の年間収入が2,000万円を超えますか" options={[['no', '超えない'], ['yes', '超える']]} checked="no" />
+<Picks name="special" legend="次のどれかに当てはまりますか" hint="同族会社の役員などで、その会社から利子や賃貸料を受け取っている/災害減免法で源泉徴収の猶予や還付を受けた/給与から所得税が源泉徴収されない立場で働いている" options={[['no', '当てはまらない'], ['yes', '当てはまる']]} checked="no" />
+<section class="result" aria-live="polite">
+<div class="verdict"><span class="stamp" id="stamp"></span><strong id="headline"></strong></div>
+<dl class="figs"><div><dt>判定に使った金額</dt><dd id="total"></dd></div><div><dt>所得税の確定申告</dt><dd id="r-income"></dd></div><div><dt>住民税の申告</dt><dd id="r-resident"></dd></div></dl>
+<ul class="notes" id="notes"></ul>
+</section>
+</Fragment>
+
+<h2>判定のしくみ</h2>
+<p>給与を1か所から受けて年末調整が済んでいる人は、給与と退職金以外の「所得」の合計が20万円を超えると、所得税の確定申告が必要です。所得は、収入から必要経費を引いた金額です。</p>
+<p>給与が2か所以上の人は、年末調整されなかった給与の「収入」も足して20万円と比べます。</p>
+<h2>20万円以下でも住民税は別</h2>
+<p>20万円以下なら申告不要というルールは所得税だけのものです。住民税にはこのルールがないため、確定申告をしない場合はお住まいの市区町村への申告が必要です。確定申告をすれば、住民税の申告は不要になります。</p>
+<p><a href="/articles/20man-juminzei/">20万円ルールと住民税をくわしく読む</a></p>
+</ToolPage>
+<script>
+import { judgeFiling, yen } from '../../lib/tax';
+import { $, bind, list, moneys, picked, text } from '../../scripts/form';
+
+const RESIDENT = { covered: '確定申告で済む', required: '必要', check: '市区町村に確認', none: '不要' };
+bind(() => {
+  const multi = picked('jobs') === 'multi';
+  $('row-unadjusted').hidden = !multi;
+  $('row-unadjusted').style.display = multi ? '' : 'none';
+  const m = moneys('revenue', 'expense', 'other', 'unadjusted');
+  if (!m) return;
+  const refundClaim = picked('refund') === 'yes';
+  const r = judgeFiling({
+    jobs: picked('jobs') as 'one', yearEndAdjusted: picked('adjusted') === 'yes',
+    salaryOver20m: picked('over') === 'yes', special: picked('special') === 'yes',
+    revenue: m.revenue, expense: m.expense, otherIncome: m.other, unadjustedSalary: m.unadjusted, refundClaim,
+  });
+  const head = {
+    noSalary: '給与がない人は、別の基準で判定します',
+    salaryOver20m: '給与が2,000万円を超えるため、確定申告が必要です',
+    special: '副業の金額にかかわらず、確定申告が必要です',
+    over: '20万円を超えるため、確定申告が必要です',
+    notAdjusted: '年末調整を受けていないため、確認が必要です',
+    refund: '申告は義務ではありませんが、するなら副業の所得も含めます',
+    under: '所得税の確定申告は、原則として不要です',
+    zero: '副業の所得がないため、確定申告は原則不要です',
+  }[r.reason];
+  text('headline', head);
+  text('stamp', { required: '申告\n必要', include: '含めて\n申告', notRequired: '申告\n不要', check: '要確認' }[r.status]);
+  $('stamp').classList.toggle('on', r.status !== 'notRequired');
+  text('total', yen(r.total));
+  text('r-income', { required: '必要', include: '任意(還付)', notRequired: '原則不要', check: '要確認' }[r.status]);
+  text('r-resident', RESIDENT[r.resident]);
+  const n: string[] = [];
+  if (r.reason === 'noSalary') n.push('所得の合計から所得控除を引いた額に税率を掛け、税額が残る場合に確定申告が必要です。');
+  if (r.reason === 'notAdjusted') n.push('年の途中で退職した場合などは、申告すると納めすぎた税金が戻ることがあります。源泉徴収票を手元に用意し、税務署に確認してください。');
+  if (r.reason === 'over') n.push('期限は2027年3月15日(月)です。所得控除を引いて税額が残らない人や、税金が還付される人は、申告の義務はありません。');
+  if (r.reason === 'over' && multi) n.push('例外があります。給与収入の合計から所得控除(雑損・医療費・寄附金・基礎控除を除く)を引いた額が150万円以下で、給与以外の所得が20万円以下なら、申告は不要です。');
+  if (r.reason === 'refund' && r.side > 0) n.push('20万円以下の所得も申告書に書く必要があります。還付が減ったり、納税になったりすることがあるため、先に医療費控除の計算ツールで確かめてください。');
+  if (r.resident === 'required') n.push('住民税の申告は必要です。用紙と期限は、お住まいの市区町村の案内を確認してください。');
+  if (m.expense > m.revenue) n.push('経費が収入を上回っています。雑所得の赤字は、給与など他の所得からは引けません。');
+  list('notes', n);
+});
+</script>

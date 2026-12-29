@@ -1,0 +1,6 @@
+---
+import { getCollection } from 'astro:content';
+const all = (await getCollection('articles')).sort((a, b) => a.data.order - b.data.order);
+const groups = [...new Set(all.map((a) => a.data.group))];
+---
+<div class="groups">{groups.map((g) => <section><h3>{g}</h3><ul>{all.filter((a) => a.data.group === g).map((a) => <li><a href={`/articles/${a.id}/`}>{a.data.title}</a></li>)}</ul></section>)}</div>

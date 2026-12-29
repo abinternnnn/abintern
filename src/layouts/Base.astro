@@ -1,0 +1,47 @@
+---
+import '../styles/global.css';
+import Mark from '../components/Mark.astro';
+import { SITE } from '../config/site';
+interface Props { title?: string; description: string; type?: 'website' | 'article'; noindex?: boolean; jsonLd?: object }
+const { title, description, type = 'website', noindex = false, jsonLd } = Astro.props;
+const fullTitle = title ? `${title}|${SITE.name}` : `${SITE.name}|副業の確定申告がいるか判定・税金計算`;
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const nav = [['/tools/', '計算ツール'], ['/articles/', '解説記事'], ['/about/', 'このサイトについて']];
+const here = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{fullTitle}</title>
+<meta name="description" content={description}>
+{(noindex || !SITE.published) && <meta name="robots" content="noindex">}
+{canonical && <link rel="canonical" href={canonical}>}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:site_name" content={SITE.name}>
+<meta property="og:title" content={title ?? SITE.name}>
+<meta property="og:description" content={description}>
+<meta property="og:type" content={type}>
+<meta property="og:locale" content="ja_JP">
+{canonical && <meta property="og:url" content={canonical}>}
+{Astro.site && <meta property="og:image" content={new URL('/og.png', Astro.site).href}>}
+<meta name="twitter:card" content="summary_large_image">
+{jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
+</head>
+<body>
+<a class="skip" href="#main">本文へ進む</a>
+<header class="top">
+<a class="brand" href="/"><Mark />{SITE.name}</a>
+<nav aria-label="メイン">{nav.map(([href, label]) => <a href={href} aria-current={here.startsWith(href) ? 'page' : undefined}>{label}</a>)}</nav>
+</header>
+<main id="main"><slot /></main>
+<footer class="foot"><div class="wrap">
+<nav aria-label="フッター">
+<a href="/tools/">計算ツール</a><a href="/articles/">解説記事</a><a href="/about/">このサイトについて</a><a href="/privacy/">プライバシーポリシー</a><a href="/policy/">広告と免責事項</a>
+</nav>
+<p>{SITE.year}の公表資料にもとづく一般的な情報です。個別の税務判断は、税務署または税理士にご確認ください。最終確認日:{SITE.checkedOn}</p>
+<p>© 2026 {SITE.name}</p>
+</div></footer>
+</body>
+</html>

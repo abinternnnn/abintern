@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import ToolList from '../components/ToolList.astro';
+import ArticleGroups from '../components/ArticleGroups.astro';
+import Yen from '../components/Yen.astro';
+import { SITE } from '../config/site';
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, inLanguage: 'ja', ...(Astro.site && { url: Astro.site.href }) };
+---
+<Base description={SITE.description} jsonLd={jsonLd}>
+<div class="band mint"><div class="wrap hero">
+<div>
+<h1>副業の確定申告、いる？いらない？</h1>
+<p>会社員の副業は、所得が20万円を超えると確定申告が必要です。収入と経費を入れて、まず確かめてください。</p>
+<p class="meta">{SITE.year}の申告期限は2027年3月15日(月)です。</p>
+</div>
+<form class="form" autocomplete="off" onsubmit="return false">
+<Yen id="revenue" label="副業の収入(1年間)" value={350000} />
+<Yen id="expense" label="副業の必要経費(1年間)" value={120000} />
+<section class="result" aria-live="polite">
+<div class="verdict"><span class="stamp" id="stamp"></span><strong id="headline"></strong></div>
+<div class="gauge" aria-hidden="true"><span class="cap" style="left:50%">20万円の線</span><div class="bar"><span class="fill" id="fill"></span></div><span class="line" style="left:50%"></span><div class="ends"><span>0円</span><span>40万円</span></div></div>
+<p style="margin-top:18px;font-size:15px" id="note"></p>
+</section>
+<div><a class="btn" href="/tools/hantei/">自分の条件でくわしく判定する</a></div>
+</form>
+</div></div>
+
+<div class="band"><div class="wrap"><h2>計算ツール</h2><ToolList /></div></div>
+
+<div class="band mint"><div class="wrap"><h2>{SITE.year}の申告スケジュール</h2>
+<ol class="dates">
+<li><time datetime="2027-01-01">1月1日</time><span>還付申告の受け付け開始。医療費控除などで税金が戻る人は、2月を待たずに出せます。</span></li>
+<li><time datetime="2027-02-16">2月16日</time><span>確定申告の受け付け開始。</span></li>
+<li class="due"><time datetime="2027-03-15">3月15日</time><span>申告と納税の期限。2027年分から青色申告を始める人の申請期限でもあります。</span></li>
+<li><time datetime="2027-04-23">4月23日</time><span>口座振替(振替納税)を選んだ人の引き落とし日。</span></li>
+</ol>
+<p style="margin-top:22px"><a href="/articles/kigen-2027/">期限と納税方法をくわしく読む</a></p>
+</div></div>
+
+<div class="band"><div class="wrap"><h2>解説記事</h2><ArticleGroups /></div></div>
+</Base>
+<script>
+import { judgeFiling, SIDE_INCOME_LIMIT, yen } from '../lib/tax';
+import { $, bind, moneys, text } from '../scripts/form';
+bind(() => {
+  const m = moneys('revenue', 'expense');
+  if (!m) return;
+  const r = judgeFiling({ jobs: 'one', yearEndAdjusted: true, salaryOver20m: false, special: false, revenue: m.revenue, expense: m.expense, otherIncome: 0, unadjustedSalary: 0, refundClaim: false });
+  const over = r.total > SIDE_INCOME_LIMIT;
+  text('headline', over ? `所得${yen(r.total)}。確定申告が必要です` : r.total > 0 ? `所得${yen(r.total)}。所得税の申告は原則不要です` : '副業の所得は0円です');
+  text('stamp', over ? '申告\n必要' : '申告\n不要');
+  $('stamp').classList.toggle('on', over);
+  $('fill').style.width = `${Math.min(100, (r.total / (SIDE_INCOME_LIMIT * 2)) * 100)}%`;
+  $('fill').classList.toggle('over', over);
+  text('note', over || r.total === 0 ? '給与が1か所で、年末調整が済んでいる人の場合です。' : '給与が1か所で、年末調整が済んでいる人の場合です。住民税の申告は別に必要です。');
+});
+</script>

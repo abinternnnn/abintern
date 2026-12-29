@@ -1,0 +1,59 @@
+---
+import ToolPage from '../../components/ToolPage.astro';
+import Yen from '../../components/Yen.astro';
+import Picks from '../../components/Picks.astro';
+const sources: [string, string][] = [
+  ['国税庁 No.2260 所得税の税率', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm'],
+  ['国税庁 No.1199 基礎控除', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1199.htm'],
+  ['国税庁 No.1500 雑所得', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1500.htm'],
+  ['国税庁 No.2072 青色申告特別控除', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2072.htm'],
+  ['浦添市 令和9年度からの個人住民税の主な改正点', 'https://www.city.urasoe.lg.jp/doc/2026102300129'],
+];
+---
+<ToolPage slug="zeigaku" sources={sources} ads={['accounting-1', 'accounting-2', 'accounting-3']}>
+<Fragment slot="form">
+<Yen id="employment" label="給与所得控除後の金額" hint="本業の源泉徴収票で、「支払金額」の右隣の欄です。" value={3560000} />
+<Yen id="deductions" label="所得控除の額の合計額" hint="同じ源泉徴収票で、さらに右隣の欄です。" value={1760000} />
+<Yen id="revenue" label="副業の収入(1年間)" value={600000} />
+<Yen id="expense" label="副業の必要経費(1年間)" value={150000} />
+<Yen id="withheld" label="副業で源泉徴収された所得税" hint="支払調書などで確認します。なければ0円のままにします。" />
+<Picks name="blue" legend="青色申告特別控除" hint="副業が事業所得にあたり、青色申告の承認を受けている人だけが使えます。" options={[['0', '使わない'], ['100000', '10万円'], ['550000', '55万円'], ['650000', '65万円']]} checked="0" />
+<section class="result" aria-live="polite">
+<p>副業で増える税金の目安</p>
+<p class="big" id="total"></p>
+<dl class="figs"><div><dt>所得税(復興特別所得税を含む)</dt><dd id="income"></dd></div><div><dt>住民税</dt><dd id="resident"></dd></div><div><dt>税引き後に残る副業の所得</dt><dd id="take"></dd></div><div><dt id="settle-t"></dt><dd id="settle"></dd></div></dl>
+<ul class="notes" id="notes"></ul>
+</section>
+</Fragment>
+
+<h2>計算のしくみ</h2>
+<p>副業がない場合と、副業の所得を足した場合の所得税をそれぞれ計算し、その差を出しています。住民税は、副業の所得に10%を掛けた目安です。</p>
+<p>令和8年分の基礎控除は、合計所得が489万円を超えると104万円から67万円に下がります。副業でこの線をまたぐと税金が大きく増えるため、この計算に反映しています。</p>
+<p><a href="/articles/kisokojo-489/">489万円の段差をくわしく読む</a></p>
+<h2>計算に含めていないもの</h2>
+<ul><li>住宅ローン控除などの税額控除</li><li>国民健康保険料や個人事業税</li><li>株式の譲渡益など、分離課税の所得</li><li>年の途中の転職や、年末調整の後に追加する控除</li></ul>
+</ToolPage>
+<script>
+import { about, extraTax, sideIncome, SIDE_INCOME_LIMIT, yen } from '../../lib/tax';
+import { bind, list, moneys, picked, text } from '../../scripts/form';
+
+bind(() => {
+  const m = moneys('employment', 'deductions', 'revenue', 'expense', 'withheld');
+  if (!m) return;
+  const plain = sideIncome(m.revenue, m.expense);
+  const side = sideIncome(m.revenue, m.expense, Number(picked('blue')));
+  const r = extraTax({ employmentIncome: m.employment, deductions: m.deductions, side, withheld: m.withheld });
+  text('total', `約${about(r.total)}`);
+  text('income', `約${about(r.incomeTax)}`);
+  text('resident', `約${about(r.residentTax)}`);
+  text('take', `約${about(plain - r.total)}`);
+  text('settle-t', r.settle < 0 ? '申告で戻る所得税' : '申告で納める所得税');
+  text('settle', `約${about(Math.abs(r.settle))}`);
+  const n: string[] = [];
+  if (r.basicAfter < r.basicBefore) n.push(`副業を足すと、基礎控除が${yen(r.basicBefore)}から${yen(r.basicAfter)}に下がります。その分の増税も含めた金額です。`);
+  if (side > 0 && side <= SIDE_INCOME_LIMIT) n.push('副業の所得が20万円以下なら、所得税の確定申告は原則不要です。申告しない場合に増えるのは住民税だけです。');
+  if (m.deductions < r.basicBefore) n.push('所得控除の合計が基礎控除より小さくなっています。源泉徴収票の欄を確認してください。');
+  if (m.expense > m.revenue) n.push('雑所得の赤字は、給与など他の所得からは引けません。副業の所得は0円として計算しています。');
+  list('notes', n);
+});
+</script>

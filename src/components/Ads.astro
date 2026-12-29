@@ -1,0 +1,18 @@
+---
+import { activeAds } from '../config/ads';
+interface Props { ids: readonly string[]; heading: string }
+const ads = activeAds([...Astro.props.ids]);
+---
+{ads.length > 0 && (
+<section class="ads" aria-label="広告">
+<span class="pr">広告</span>
+<h2>{Astro.props.heading}</h2>
+{ads.map((ad) => (
+<article>
+<div><h3>{ad.name}</h3><p>{ad.note}</p></div>
+<a class="btn" href={ad.url} rel="sponsored nofollow noopener" target="_blank">{ad.cta}</a>
+{ad.pixel && <img src={ad.pixel} width="1" height="1" alt="" loading="lazy">}
+</article>
+))}
+</section>
+)}

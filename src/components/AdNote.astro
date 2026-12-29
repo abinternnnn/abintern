@@ -1,0 +1,6 @@
+---
+import { activeAds } from '../config/ads';
+interface Props { ids: readonly string[] }
+const show = activeAds([...Astro.props.ids]).length > 0;
+---
+{show && <p class="adnote"><span class="pr">広告</span><span>このページにはアフィリエイト広告が含まれます。</span></p>}
